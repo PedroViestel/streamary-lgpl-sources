@@ -1,0 +1,23 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+Message-Id: <stop-without-draining@streamary.invalid>
+From: Streamary <noreply@streamary.invalid>
+Date: Thu, 24 Dec 2026 12:00:00 +0000
+Subject: [PATCH] input: stop a live stream at once
+
+Stopping interrupts a blocked network read, the demuxer reports the end, and VLC then played out the buffered sound:
+leaving a live channel took about 1.7 s.
+---
+diff --git a/src/input/input.c b/src/input/input.c
+--- a/src/input/input.c
++++ b/src/input/input.c
+@@ -597,7 +597,9 @@
+     {
+         msg_Dbg( p_input, "EOF reached" );
+         p_priv->master->b_eof = true;
+-        es_out_Eos(p_priv->p_es_out);
++        /* Stopping interrupts a blocked read, which looks like the end too: don't play out the sound. */
++        if( !input_Stopped( p_input ) )
++            es_out_Eos(p_priv->p_es_out);
+     }
+     else if( i_ret == VLC_DEMUXER_EGENERIC )
+     {

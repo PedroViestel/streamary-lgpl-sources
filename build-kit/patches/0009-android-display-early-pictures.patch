@@ -1,0 +1,31 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+Message-Id: <android-display-early-pictures@streamary.invalid>
+From: Streamary <noreply@streamary.invalid>
+Date: Thu, 24 Dec 2026 16:00:00 +0000
+Subject: [PATCH] android display: show early pictures at once on a SurfaceView
+
+The first picture is shown up to a second before its date. A SurfaceView, unlike a SurfaceTexture, held it until then with
+every later picture behind it: about a second of frozen video and as many lost pictures at every start.
+---
+diff --git a/modules/video_output/android/display.c b/modules/video_output/android/display.c
+index 25cef43abd..9cb4de8446 100644
+--- a/modules/video_output/android/display.c
++++ b/modules/video_output/android/display.c
+@@ -1119,10 +1119,13 @@ static void Prepare(vout_display_t *vd, picture_t *picture,
+         vlc_tick_t now = mdate();
+         if (picture->date > now)
+         {
+-            if (picture->date - now <= INT64_C(1000000))
++            /* The core shows the first picture as soon as it has it, up to the
++             * network cache's length before its date. A SurfaceView would hold
++             * it until then, and every later picture behind it. */
++            if (picture->date - now <= INT64_C(100000))
+                 AndroidOpaquePicture_ReleaseAtTime(picture->p_sys, picture->date);
+             else /* The picture will be displayed from the Display callback */
+-                msg_Warn(vd, "picture way too early to release at time");
++                msg_Dbg(vd, "picture too early to release at time");
+         }
+     }
+ }
+--
+2.54.0

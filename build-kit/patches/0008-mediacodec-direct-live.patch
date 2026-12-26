@@ -1,0 +1,57 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+Message-Id: <mediacodec-direct-live@streamary.invalid>
+From: Streamary <noreply@streamary.invalid>
+Date: Thu, 24 Dec 2026 15:00:00 +0000
+Subject: [PATCH] mediacodec: open a live H.264/HEVC stream when drawing to a surface
+
+A live TS has no picture size until its first SPS. With direct rendering the decoder refused it, and there is no software
+decoder for these formats: it now waits, and the packetizer reopens it with the size.
+---
+diff --git a/modules/codec/omxil/mediacodec.c b/modules/codec/omxil/mediacodec.c
+--- a/modules/codec/omxil/mediacodec.c
++++ b/modules/codec/omxil/mediacodec.c
+@@ -491,6 +491,12 @@
+ 
+     if (p_dec->fmt_in.i_cat == VIDEO_ES)
+     {
++        /* Direct rendering, but opened before the size was known: there is no
++         * surface. The packetizer's format change reopens the decoder. */
++        if (var_InheritBool(p_dec, CFG_PREFIX "dr")
++         && p_dec->fmt_out.i_codec != VLC_CODEC_ANDROID_OPAQUE)
++            return VLC_ENOOBJ;
++
+         /* Without direct rendering, fmt_out is only filled from the first
+          * output format: configure with the input size (OpenDecoder refuses a
+          * video ES without one), not 0x0, which decoders refuse. */
+@@ -625,14 +631,14 @@
+         /* Not all mediacodec versions can handle a size of 0. Hopefully, the
+          * packetizer will trigger a decoder restart when a new video size is
+          * found.
+-         * Streamary: without direct rendering, H.264 and HEVC open without a
+-         * size (a live TS has none until the first SPS) and start once the
+-         * first SPS gives it (StartMediaCodec returns VLC_ENOOBJ until then);
+-         * there is no software decoder to open them meanwhile. */
++         * Streamary: H.264 and HEVC open without a size (a live TS has none
++         * until the first SPS) and start once the first SPS gives it, or with
++         * direct rendering once the packetizer reopens them with it
++         * (StartMediaCodec returns VLC_ENOOBJ until then); there is no
++         * software decoder to open them meanwhile. */
+         if ((!p_dec->fmt_in.video.i_width || !p_dec->fmt_in.video.i_height)
+-         && (var_InheritBool(p_dec, CFG_PREFIX "dr")
+-          || (p_dec->fmt_in.i_codec != VLC_CODEC_H264
+-           && p_dec->fmt_in.i_codec != VLC_CODEC_HEVC)))
++         && p_dec->fmt_in.i_codec != VLC_CODEC_H264
++         && p_dec->fmt_in.i_codec != VLC_CODEC_HEVC)
+             return VLC_EGENERIC;
+ 
+         switch (p_dec->fmt_in.i_codec) {
+@@ -762,7 +768,8 @@
+         TAB_INIT(p_sys->video.i_inflight_pictures,
+                  p_sys->video.pp_inflight_pictures);
+ 
+-        if (var_InheritBool(p_dec, CFG_PREFIX "dr"))
++        if (var_InheritBool(p_dec, CFG_PREFIX "dr")
++         && p_dec->fmt_in.video.i_width && p_dec->fmt_in.video.i_height)
+         {
+             /* Direct rendering: Request a valid OPAQUE Vout in order to get
+              * the surface attached to it */

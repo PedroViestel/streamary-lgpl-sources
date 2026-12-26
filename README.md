@@ -20,7 +20,13 @@ Each [release](../../releases) of this repository names the Streamary versions i
 | `libvlcjni-<commit>.tar.gz` + diff | Android: VideoLAN's libvlcjni build system at the exact commit, and our change to it |
 | `SHA256SUMS` | checksums of all the above |
 
-**Release `libvlc-2026-11`** applies to Streamary from 0.28 on, Windows and Android (until a newer release is listed). It adds patch `0005-subtitles-mojibake.patch` (subtitle text that was encoded to UTF-8 twice, such as "Ã©" for "é", is shown correctly); the third-party archives are byte-identical to those in `libvlc-2026-10`, so they are not repeated here:
+**Release `libvlc-2026-12`** applies to Streamary from 0.40 on, Windows and Android (until a newer release is listed). It adds patches 0006 to 0009 (Windows' decoder gives its memory back; stopping doesn't play out the sound; on Android, live channels and early pictures on the video's own layer) and Android for 32 bits. The third-party archives are those of `libvlc-2026-10`, so they are not repeated here:
+
+- **Windows x64:** VLC 3.0.23 (commit `578d28f6c9f2379164516e689418f92ac74a3445`) with patches 0001, 0002 and 0004 to 0007 (`vlc-3.0.23-win64-local-changes.diff`), built in VideoLAN's image `registry.videolan.org/vlc-debian-win64-3.0:20251208092116` (`sha256:ef9cab24b7f16cf223c0562b21f7a5f5f62294dcb88b0b704ef3d3c8682918f4`).
+- **Android (arm64-v8a):** libvlcjni commit `0b8dc65efb203c86a0476bc337ddd99ecf1c0ef6` with VLC `3.0.24-40-g0b7a323ba3` (patches 0001-0005 as commits) and patches 0007 to 0009 (`vlc-android-local-changes.diff`), built in VideoLAN's image `registry.videolan.org/vlc-debian-android:20260611225331` (`sha256:5f041ff50465aea803b93855d463f4b98f1d9f3be6628e304af2bf3fded6f98e`).
+- **Android (armeabi-v7a):** the same sources, built with `./buildsystem/compile-libvlc.sh -a armeabi-v7a --release --license a` in VideoLAN's image `registry.videolan.org/vlc-debian-android-3.0:20260701183656` (`sha256:b3bc028e3c7cb62d2f9910487a8835c02c13c5d2d8dcf09156dd09dd6f2eddca`); the image above can't build 32 bits.
+
+**Release `libvlc-2026-11`** applies to Streamary 0.28 to 0.39, Windows and Android. It adds patch `0005-subtitles-mojibake.patch` (subtitle text that was encoded to UTF-8 twice, such as "Ã©" for "é", is shown correctly); the third-party archives are byte-identical to those in `libvlc-2026-10`, so they are not repeated here:
 
 - **Windows x64:** VLC 3.0.23 (commit `578d28f6c9f2379164516e689418f92ac74a3445`) with patches 0001, 0002, 0004 and 0005 (`vlc-3.0.23-win64-local-changes.diff`; only the subtitle plugins were rebuilt), built in VideoLAN's image `registry.videolan.org/vlc-debian-win64-3.0:20251208092116` (`sha256:ef9cab24b7f16cf223c0562b21f7a5f5f62294dcb88b0b704ef3d3c8682918f4`).
 - **Android (arm64-v8a, x86_64):** libvlcjni commit `0b8dc65efb203c86a0476bc337ddd99ecf1c0ef6` with VLC `3.0.24-40-g0b7a323ba3` (patches 0001-0005 as commits; 0002 and 0004 change only the Windows decoder, which Android doesn't build), built in VideoLAN's image `registry.videolan.org/vlc-debian-android:20260611225331` (`sha256:5f041ff50465aea803b93855d463f4b98f1d9f3be6628e304af2bf3fded6f98e`).
@@ -42,7 +48,7 @@ We keep every release here for at least three years after the last Streamary ver
 
 - `build-kit/build-win64.sh`: Windows x64 in VideoLAN's win64 image;
 - `build-kit/build-android.sh`: Android with libvlcjni in VideoLAN's Android image;
-- `build-kit/patches/`: our five patches (deinterlacing without yadif, Media Foundation platform decoders on Windows, MediaCodec output to memory on Android, the AAC configuration for Windows' decoder, subtitles encoded to UTF-8 twice).
+- `build-kit/patches/`: our nine patches (deinterlacing without yadif, Media Foundation platform decoders on Windows, MediaCodec output to memory on Android, the AAC configuration for Windows' decoder, subtitles encoded to UTF-8 twice, the memory of Windows' decoder, stopping at once, live channels and early pictures on Android).
 
 The scripts expect the source archives above, or download the same versions themselves.
 
@@ -52,8 +58,9 @@ The LGPL lets you run Streamary with a modified libVLC. The libraries are separa
 
 | Platform | Files |
 |---|---|
-| Windows | `Streamary\Plugins\VlcMedia\ThirdParty\vlc\Win64\libvlc.dll`, `libvlccore.dll` and the `plugins\` folder next to them |
-| Android | `lib/arm64-v8a/libvlc.so` (and `lib/x86_64/libvlc.so`) inside the APK |
+| Windows, from 0.40 on | `vlc\libvlc.dll`, `libvlccore.dll` and the `plugins\` folder next to them, beside `streamary.exe` |
+| Windows, up to 0.39 | `Streamary\Plugins\VlcMedia\ThirdParty\vlc\Win64\libvlc.dll`, `libvlccore.dll` and the `plugins\` folder next to them |
+| Android | `lib/arm64-v8a/libvlc.so` (from 0.40 on also `lib/armeabi-v7a/libvlc.so`, before that `lib/x86_64/libvlc.so`) inside the APK |
 
 Your build must keep libVLC 3.0's programming interface (the app calls it as a shared library).
 
